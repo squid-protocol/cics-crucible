@@ -7,7 +7,8 @@ and request keys as `gt-http-inbound` (SPEC sections 2, 4, 5 and 6).
 
 `GTWDOCS` is the program of SERVER URIMAP `DOCURI` (`HOST(*) PATH(/gt/doc)`, alias transaction `GT88`). For each request it `WEB READ
 HTTPHEADER`s `X-Crucible-Mode`, `DOCUMENT CREATE`s a document from `TEXT` (the text and its length differ per mode), and `WEB SEND`s it
-with `DOCTOKEN` and no `FROM`. The `DOCSTATUS` differs per mode. After the send it `DOCUMENT RETRIEVE`s the same token and writes the RESP
+with `DOCTOKEN` and no `FROM`. The `DOCSTATUS` differs per mode. After the send it `DOCUMENT RETRIEVE`s the same token with `DATAONLY`
+(`MAXLENGTH(20)`) and writes the RESP
 to TS queue `GTDOCLOG` (`DOCUMENT` is not an event, SPEC 6.2), so whether the document outlived the send is observable.
 
 One scenario, **`send`** (`client-a`), three `GET`s at 10:00:00, :05 and :10:
@@ -37,7 +38,10 @@ Model: as `gt-http-inbound`: the CSD is installed, the clock is 2026-03-02T10:00
   requests for the document, these generate a NOTFND response". NODOCDELETE: "CICS does not delete the document during processing of the
   WEB SEND command. This is the default value for DOCSTATUS" [WEBSEND]. So `DOCUMENT RETRIEVE` after the send is NORMAL in modes 1 and 3
   and NOTFND (RESP 13) in mode 2. The log item is `M<mode> R=<RESP>`, one item per task in order (items 1, 2, 3).
-* The `DOCUMENT RETRIEVE` finds the document's bytes unchanged in the NORMAL cases; the program logs only the RESP.
+* **Fit of the retrieve.** `DATAONLY` "specifies that the data should be retrieved without any imbedded tags" [RETRIEVE], so
+  the data is the text the document was made from: 9 bytes in mode 1 and 3 bytes in mode 3. LENGERR RESP2 2 is for a buffer that
+  "is zero, or is too short to contain the document contents" [RETRIEVE]; `MAXLENGTH(20)` holds both, so RESP is 0. The program
+  logs only the RESP, not the bytes or LENGTH.
 
 The peer script is in `case.json` (`peers`); the validator checks the `WEB-SEND` against it. Logs: `expected/*.json`.
 
@@ -60,6 +64,8 @@ The peer script is in `case.json` (`peers`); the validator checks the `WEB-SEND`
   texts are plain ASCII-range characters.
 * **Chunking.** `CHUNKING` cannot be used with `DOCTOKEN` [WEBSEND]: not used.
 * **`ACTION`.** Every send says `ACTION(IMMEDIATE)`, as `gt-web-server-send`.
+* **A retrieve without DATAONLY:** not used; the data then carries tags whose layout IBM does not state, so whether it fits
+  `MAXLENGTH(20)` is not stated either.
 * **DOCUMENT INSERT / SET, templates, document size limits:** not used. The token's value is not shown.
 * **Headers.** No `WEB WRITE HTTPHEADER`: the peer's responses state no `headers`.
 
@@ -69,5 +75,13 @@ The peer script is in `case.json` (`peers`); the validator checks the `WEB-SEND`
   (DOCTOKEN, DOCSTATUS DOCDELETE / NODOCDELETE, HOSTCODEPAGE with DOCTOKEN, CHUNKING, NOTFND RESP2 1; read 2026-11-11).
 * [WEBRHDR] IBM CICS TS 6.x, EXEC CICS WEB READ HTTPHEADER: https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-web-read-httpheader
   (the request header `X-Crucible-Mode`).
-* [DOCCREATE] IBM CICS TS 6.x, EXEC CICS DOCUMENT CREATE and DOCUMENT RETRIEVE: as `hc-document`.
+* [DOCCREATE] IBM CICS TS 6.x, EXEC CICS DOCUMENT CREATE: as `hc-document`.
+* [RETRIEVE] IBM CICS TS 6.x, EXEC CICS DOCUMENT RETRIEVE (DATAONLY, MAXLENGTH, LENGERR RESP2 2):
+  https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-document-retrieve (read 2026-12-16).
 * [URIMAP]: as `gt-http-inbound`.
+
+## Changes
+
+* 2026-12-16 (gitgalaxy#8330): `DATAONLY` added to the retrieve of `GTWDOCS`. Without it the data carries tags ("CICS inserts
+  tags into the document contents ..." [RETRIEVE]) whose layout IBM does not state, so `R=00` with `MAXLENGTH(20)` was not
+  supported. With `DATAONLY` the hand re-trace gives the same values; the expected log is unchanged.

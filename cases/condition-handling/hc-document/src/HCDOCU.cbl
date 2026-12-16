@@ -9,7 +9,7 @@
       *   C1 CREATE doc A  TEXT 'ORDER 000417' (12 bytes)             *
       *   C2 CREATE doc B  TEXT 'SHIPPED 9' (9 bytes), with DOCSIZE   *
       *   R1 RETRIEVE doc A (the older document) INTO, LENGTH,        *
-      *      MAXLENGTH                                                *
+      *      MAXLENGTH, DATAONLY (no embedded tags)                   *
       *   R2 RETRIEVE doc B the same way                              *
       *---------------------------------------------------------------*
        DATA DIVISION.
@@ -52,6 +52,7 @@
            MOVE 40 TO WS-LEN
            EXEC CICS DOCUMENT RETRIEVE DOCTOKEN(WS-TOKEN-A)
                      INTO(WS-BUF) LENGTH(WS-LEN) MAXLENGTH(40)
+                     DATAONLY
                      RESP(WS-RESP)
            END-EXEC
            MOVE 'R1' TO LOG-TAG
@@ -62,6 +63,7 @@
            MOVE 40 TO WS-LEN
            EXEC CICS DOCUMENT RETRIEVE DOCTOKEN(WS-TOKEN-B)
                      INTO(WS-BUF) LENGTH(WS-LEN) MAXLENGTH(40)
+                     DATAONLY
                      RESP(WS-RESP)
            END-EXEC
            MOVE 'R2' TO LOG-TAG
