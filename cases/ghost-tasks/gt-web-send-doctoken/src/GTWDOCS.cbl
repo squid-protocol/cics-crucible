@@ -13,9 +13,9 @@
       *     1  none given (the default)                               *
       *     2  DOCDELETE                                              *
       *     3  NODOCDELETE, stated                                    *
-      *   then DOCUMENT RETRIEVEs the document again and logs the     *
-      *   RESP to TS queue GTDOCLOG: the document is still there or   *
-      *   it is gone.                                                 *
+      *   then DOCUMENT RETRIEVEs the document again (DATAONLY) and   *
+      *   logs the RESP to TS queue GTDOCLOG: the document is still   *
+      *   there or it is gone.                                        *
       *---------------------------------------------------------------*
        ENVIRONMENT DIVISION.
        DATA DIVISION.
@@ -96,6 +96,7 @@
            MOVE 20 TO WS-BLEN
            EXEC CICS DOCUMENT RETRIEVE DOCTOKEN(WS-TOKEN)
                      INTO(WS-BUF) LENGTH(WS-BLEN) MAXLENGTH(20)
+                     DATAONLY
                      RESP(WS-RESP)
            END-EXEC
            MOVE WS-MODE TO LOG-MODE

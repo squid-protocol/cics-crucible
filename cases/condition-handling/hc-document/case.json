@@ -24,7 +24,7 @@
     {
       "id": "valid-forms",
       "path": "happy",
-      "summary": "CREATE two documents (TEXT, one with DOCSIZE), RETRIEVE each by its token INTO an area with LENGTH / MAXLENGTH; RESP and data logged to TS queue HCLOG",
+      "summary": "CREATE two documents (TEXT, one with DOCSIZE), RETRIEVE each by its token INTO an area with LENGTH / MAXLENGTH / DATAONLY; RESP and data logged to TS queue HCLOG",
       "steps": [
         {
           "at": 0,
